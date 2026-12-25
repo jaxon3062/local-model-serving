@@ -1,47 +1,56 @@
 # Local model serving
 
-**Status: draft goal, 25 December 2026.** Nothing is built and no architecture is chosen. The owner is still being asked about the requirements; the open decisions are at the end.
+**Status: goal agreed, plan in progress, 25 December 2026.** Nothing is built. The architecture is still being settled with the owner.
 
 ## Goal
 
-One local service on the owner's Mac that lets his coding agents, such as Claude Code, use small specialised models. The first use is speech recognition (ASR).
+One place on the owner's Mac to run and manage several small model services for his coding agents. It is a tool for daily use, not a system built to learn from or show.
 
-Each model runs as its own separate worker behind a single entry point. A request starts the worker it needs. When no request has come for a while, the worker stops and gives its memory back.
+The owner compares it to Kubernetes managing containers: services are declared once, and one interface shows what is running and controls it. Agents send every request to one address. A request starts the service it needs, and a service that has been idle for a while stops and gives its memory back.
 
-## What the owner asked for
+The first and only service in version one is speech recognition (ASR). Others, such as a "decision model", come later.
 
-From his messages in the source chat:
+## Requirements
 
-- A local inference service that his coding agents can use for ASR.
-- No streaming. He dropped that requirement during the chat.
-- Later, several small models, each in its own container. His examples were speech synthesis (TTS) and image detection.
-- A gate, proxy or router in front that starts an idle container on request and lets it sleep after a quiet period, like containers in web services.
+From the owner's answers on 25 December 2026:
 
-He also said earlier in the chat that he wants to try different models from Hugging Face.
-
-Everything else in the chat is ChatGPT's suggestion, not a requirement. That includes llama-swap, MCP, the memory scheduler, the manifest format and the distributed roadmap.
-
-## Known constraints
-
-Checked on the Mac on 25 December 2026:
-
-| Fact | Why it matters |
+| Topic | Decision |
 |---|---|
-| Apple M4 with 16 GB of memory; about 10 GB of swap was in use | Memory is the tightest limit. Idle models must really exit |
-| 25 GB of free disk, 95% full | Few large models or container images will fit |
-| Docker (OrbStack) and Apple's `container` tool are installed | Both run Linux, where MLX cannot use the Mac's GPU |
-| `mlx-audio` 0.6.10 is installed, but its server fails to start because `uvicorn` is missing | The ASR server needs its own working environment |
-| Cohere Transcribe 2.0 Nano is downloaded, in the original (874 MB) and 8-bit MLX (543 MB) versions | The first model needs no new download |
-| The owner's Taiwanese Mandarin fine-tunes of that model are in the same cache | They are a possible later ASR model |
+| Purpose | A working tool. Reuse existing software and write only what is missing |
+| Access | This Mac only |
+| Isolation | No real containers, because they cannot use the Mac's GPU. Services run as ordinary Mac processes |
+| Management | One interface over all services |
+| First service | ASR only. The candidate is [cohere-transcribe-2.0-nano-8bit](https://huggingface.co/mlx-community/cohere-transcribe-2.0-nano-8bit) |
+| Memory | All model services together stay within 2 GB |
 
-[llama-swap](https://github.com/mostlygeek/llama-swap) already documents starting model servers on demand, stopping them after an idle timeout, transcription and speech endpoints, and pass-through to servers with other APIs. It has not been tried here.
+From the source chat: no streaming, start on request, and sleep when idle. The rest of that chat is ChatGPT's suggestion, not a requirement.
+
+## Known facts
+
+Checked on 25 December 2026. Nothing has been run yet.
+
+**The Mac**
+
+- Apple M4 with 16 GB of memory; about 10 GB of swap was in use. The disk had 25 GB free and was 95% full.
+- `mlx-audio` 0.6.10 is installed, but its server fails to start because `uvicorn` is missing. The ASR service needs its own environment.
+
+**The ASR model**
+
+- It is already downloaded (543 MB). The licence is Apache 2.0.
+- Its model card reports 0.7 GB peak memory and 113 times real time, measured on an M4 Pro. This Mac has a plain M4, and a long recording may need more memory, so both must be measured here.
+- It covers 14 languages, including Chinese and English. The card recommends naming the language for clips under 4 seconds.
+- The card says support was merged into `mlx-audio` on 7 December 2026 and must be installed from GitHub. PyPI now has 0.6.13; whether that release includes it is unchecked.
+
+**[llama-swap](https://github.com/mostlygeek/llama-swap), a possible gateway**
+
+- One program and one configuration file. Its documentation covers starting services on request, stopping them after an idle time, a transcription endpoint, a web page with running models and logs, and pass-through to services with other APIs.
+- It can keep services within a total memory budget and stop idle ones to make room. The budget uses numbers declared in the configuration. It does not measure real memory or stop a service that uses more than it declared.
 
 ## Open decisions
 
-1. Whether this is mainly a tool to use soon or a serving system to build and learn from.
-2. Which agents and devices may call it.
-3. Which models come first, and what counts as a working first version.
-4. Whether "container" means real container isolation or only the start-and-sleep behaviour.
-5. How much memory the models may use, and how long a first request may take.
-
-The choice between an existing gateway and a custom one, the way agents call the service, and the way models are added all depend on these answers.
+1. Whether to use llama-swap or write a gateway.
+2. What the management interface must offer beyond llama-swap's web page.
+3. How agents call the service: a command with a skill, or MCP.
+4. Whether a declared memory budget is enough, or real use must be enforced.
+5. When the gateway starts, and how long a service stays idle before it stops.
+6. What the transcription output looks like by default.
