@@ -103,7 +103,7 @@ The app does most of this work. It listens for the hotkey, shows the live text, 
 - **Its sources disagree about Cohere.** The documentation says Cohere Transcribe has [no live mode](https://superwhisper.com/docs/models/voice). The newer [release notes for 3.6.0](https://superwhisper.com/changelog), 7 December, describe "Realtime dictation with Cohere" and better live text for Chinese. Version 3.7.0 is installed here, with Cohere Transcribe 2 Nano (4-bit) in its model folder.
 - **Live text appears in superwhisper's window.** The result is [pasted at the cursor when dictation ends](https://superwhisper.com/docs/llms-full.txt).
 - **Cost:** live mode and Cohere need a [Pro licence](https://superwhisper.com/docs/billing/plans). We did not check which licence he has.
-- **Mixed speech may be weak.** Cohere's card warns that Nano makes [more than twice as many errors](https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano) as the larger model on mixed-language speech: 14.91% against 7.05%. This also matters for file transcription, which uses the same model.
+- **Chinese mixed with English is one of its better pairs.** Cohere's card warns that Nano makes [more than twice as many errors](https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano) as the larger model on mixed-language speech, 14.91% against 7.05%, but that is an average over eight language pairs. For Chinese with English, Cohere reports [4.09%](https://arxiv.org/html/2612.19230). This also matters for file transcription, which uses the same model.
 
 ### Other apps
 

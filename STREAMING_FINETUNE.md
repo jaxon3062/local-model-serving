@@ -138,7 +138,7 @@ Compare numbers only within a row. Each row has its own recordings and scoring. 
 
 It is a good one, but no test shows that it is the best for your speech.
 
-**In its favour.** Its English is strong, and its Mandarin-English result is better than we reported. `STREAMING_ASR.md` warns of 14.91% errors on mixed speech, but that is an average over eight languages, raised mostly by Arabic, Korean and Japanese. For Chinese with English it is [4.09%](https://arxiv.org/html/2612.19230), better than Qwen3-ASR-0.6B at 5.07%.
+**In its favour.** Its English is strong, and its Mandarin-English result is better than we reported. We first quoted 14.91% errors on mixed speech, but that is an average over eight languages, raised mostly by Arabic, Korean and Japanese. For Chinese with English it is [4.09%](https://arxiv.org/html/2612.19230), better than Qwen3-ASR-0.6B at 5.07%.
 
 **Against it.** X-ASR reports [6.75% errors](https://huggingface.co/Luigi/x-asr-zh-tw-en-streaming-native-demo) on 500 Taiwan Common Voice clips. Stock Nano made [10.95%](../ASR-zhtw/results/REPORT.md) in your test on 5,013. Different clips and scoring mean these cannot be compared, but nothing shows Nano ahead on Taiwan Mandarin.
 
