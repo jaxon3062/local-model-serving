@@ -1,6 +1,6 @@
 # Local model serving
 
-**Status: goal agreed, plan in progress, 25 December 2026.** Nothing is built. The architecture is still being settled with the owner.
+**Status: goal agreed, 25 December 2026.** Nothing is built. The proposed architecture and steps are in `PLAN.md` and wait for the owner's approval.
 
 ## Goal
 
@@ -21,7 +21,14 @@ From the owner's answers on 25 December 2026:
 | Isolation | No real containers, because they cannot use the Mac's GPU. Services run as ordinary Mac processes |
 | Management | One interface over all services |
 | First service | ASR only. The candidate is [cohere-transcribe-2.0-nano-8bit](https://huggingface.co/mlx-community/cohere-transcribe-2.0-nano-8bit) |
-| Memory | All model services together stay within 2 GB |
+| Memory | All model services together stay within 2 GB. A declared figure per service is enough; no watchdog |
+| Running together | Several models must be able to run at the same time within that cap |
+| Gateway | llama-swap, with its configuration file and web page as the management interface |
+| Agent access | A `transcribe` command with a short skill, not MCP |
+| Start and stop | The gateway starts at login; a model stops after five idle minutes |
+| Output | Plain text and automatic language detection by default; options for language and word timestamps |
+| Testing | The chosen ASR model may be loaded on this Mac |
+| Next interest | A streaming model for local dictation, being researched separately |
 
 From the source chat: no streaming, start on request, and sleep when idle. The rest of that chat is ChatGPT's suggestion, not a requirement.
 
@@ -39,18 +46,14 @@ Checked on 25 December 2026. Nothing has been run yet.
 - It is already downloaded (543 MB). The licence is Apache 2.0.
 - Its model card reports 0.7 GB peak memory and 113 times real time, measured on an M4 Pro. This Mac has a plain M4, and a long recording may need more memory, so both must be measured here.
 - It covers 14 languages, including Chinese and English. The card recommends naming the language for clips under 4 seconds.
-- The card says support was merged into `mlx-audio` on 7 December 2026 and must be installed from GitHub. PyPI now has 0.6.13; whether that release includes it is unchecked.
+- The card says support must be installed from GitHub, but that is out of date: the `mlx-audio` 0.6.13 package on PyPI contains it.
 
-**[llama-swap](https://github.com/mostlygeek/llama-swap), a possible gateway**
+**[llama-swap](https://github.com/mostlygeek/llama-swap), the chosen gateway**
 
 - One program and one configuration file. Its documentation covers starting services on request, stopping them after an idle time, a transcription endpoint, a web page with running models and logs, and pass-through to services with other APIs.
 - It can keep services within a total memory budget and stop idle ones to make room. The budget uses numbers declared in the configuration. It does not measure real memory or stop a service that uses more than it declared.
 
 ## Open decisions
 
-1. Whether to use llama-swap or write a gateway.
-2. What the management interface must offer beyond llama-swap's web page.
-3. How agents call the service: a command with a skill, or MCP.
-4. Whether a declared memory budget is enough, or real use must be enforced.
-5. When the gateway starts, and how long a service stays idle before it stops.
-6. What the transcription output looks like by default.
+1. Approval of `PLAN.md`.
+2. Whether and how to add dictation, once the streaming search reports.
