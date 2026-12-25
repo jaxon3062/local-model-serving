@@ -1,0 +1,29 @@
+# The list of model services. README.md explains how to add one.
+# Paths are relative to this folder. The gateway reloads this file when it changes.
+
+globalTTL: 300            # stop a service after five idle minutes
+captureBuffer: 0          # do not keep transcripts in the gateway
+maxRequestBodyMB: 128     # 10 minutes of 16 kHz mono WAV is 19 MB
+security:
+  cors:                   # no web page but the gateway's own may read responses
+    allowedOrigins: ["http://127.0.0.1:9292", "http://localhost:9292"]
+
+routing:
+  router:
+    use: capacity         # run any services together while their memory fits
+    settings:
+      capacity:
+        pools: { memory_mb: 2048 }
+
+models:
+  asr:
+    name: Speech recognition
+    description: Cohere Transcribe 2.0 Nano, 8-bit
+    cmd: >
+      services/asr/.venv/bin/python services/asr/server.py
+      --host 127.0.0.1 --port ${PORT}
+      --allowed-origins http://127.0.0.1:9292
+      --log-dir /tmp
+    checkEndpoint: /
+    env: ["HF_HUB_OFFLINE=1"]         # never download by accident
+    capacities: { memory_mb: 1400 }   # measured peak 1.29 GB, plus a margin

@@ -1,0 +1,75 @@
+#!/bin/bash
+# Transcribe an audio or video file with the local ASR service.
+set -u   # no pipefail: head closes its pipes early on purpose
+export PATH="$PATH:/opt/homebrew/bin"
+
+URL="${LOCAL_MODELS_URL:-http://127.0.0.1:9292}/v1/audio/transcriptions"
+PART=300     # seconds per request: requests run in order, so long ones hold up dictation
+SEARCH=30    # look for a quiet point in the last seconds of each part
+
+usage() { echo "usage: transcribe FILE [--language CODE] [--timestamps]"; }
+die() { echo "transcribe: $*" >&2; exit 1; }
+
+file="" language=auto timestamps=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -h|--help) usage; exit 0 ;;
+    --language) [ $# -ge 2 ] || { usage >&2; exit 2; }; language=$2; shift ;;
+    --timestamps) timestamps=1 ;;
+    -*) usage >&2; exit 2 ;;
+    *) [ -z "$file" ] || { usage >&2; exit 2; }; file=$1 ;;
+  esac
+  shift
+done
+[ -n "$file" ] || { usage >&2; exit 2; }
+[ -f "$file" ] || die "no such file: $file"
+case " auto ar de el en es fr it ja ko nl pl pt vi zh " in
+  *" $language "*) ;;
+  *) die "unsupported language: $language (use auto, ar, de, el, en, es, fr, it, ja, ko, nl, pl, pt, vi or zh)" ;;
+esac
+
+tmp=$(mktemp -d) || die "cannot create a temporary folder"
+trap 'rm -rf "$tmp"' EXIT
+
+# The bytes of raw 16 kHz mono 16-bit audio give the exact length and cut points.
+ffmpeg -nostdin -loglevel error -i "file:$file" -map 0:a:0 -ac 1 -ar 16000 -f s16le "$tmp/audio.raw" 2>"$tmp/error" ||
+  die "cannot read audio from $file: $(tail -1 "$tmp/error")"
+rate=32000
+total=$(stat -f %z "$tmp/audio.raw")
+[ "$total" -gt 0 ] || die "no audio in $file"
+
+# Prints the byte at the middle of the longest pause in the last seconds of a part, or its end.
+quiet_point() {
+  local from=$(($2 - SEARCH * rate))
+  tail -c +$((from + 1)) "$tmp/audio.raw" | head -c $((SEARCH * rate)) |
+    ffmpeg -nostdin -hide_banner -f s16le -ar 16000 -ac 1 -i pipe:0 -af silencedetect=noise=-35dB:d=0.2 -f null - 2>&1 |
+    awk -v from="$from" -v end="$2" '
+      /silence_end/ { for (i = 1; i <= NF; i++) { if ($i == "silence_end:") e = $(i+1); if ($i == "silence_duration:") d = $(i+1) }
+                      if (d > best) { best = d; at = e - d / 2 } }
+      END { print best ? from + int(at * 16000) * 2 : end }'
+}
+
+start=0 part=0
+while [ "$start" -lt "$total" ]; do
+  end=$((start + PART * rate))
+  if [ "$end" -ge "$total" ]; then end=$total; else end=$(quiet_point "$start" "$end"); fi
+  tail -c +$((start + 1)) "$tmp/audio.raw" | head -c $((end - start)) |
+    ffmpeg -nostdin -loglevel error -f s16le -ar 16000 -ac 1 -i pipe:0 -y "$tmp/part.wav" || die "cannot prepare the audio"
+
+  fields=(-F model=asr -F "language=$language" -F response_format=verbose_json)
+  [ -z "$timestamps" ] || fields+=(-F word_timestamps=true)
+  status=$(curl -sS -o "$tmp/reply" -w '%{http_code}' "${fields[@]}" -F "file=@$tmp/part.wav;type=audio/wav" "$URL" 2>"$tmp/error") ||
+    die "cannot reach the model gateway at ${URL%/v1/*}: $(cat "$tmp/error")"
+  [ "$status" = 200 ] || die "the service answered $status: $(head -c 500 "$tmp/reply")"
+  jq -ce --argjson offset "$(jq -n "$start / $rate")" '
+    {text, words: [.segments[].words[]? | {word, start: (.start + $offset), end: (.end + $offset)}
+                   | .start |= (. * 100 | round / 100) | .end |= (. * 100 | round / 100)]}' \
+    "$tmp/reply" >>"$tmp/parts" || die "unexpected reply: $(head -c 500 "$tmp/reply")"
+  start=$end part=$((part + 1))
+done
+
+if [ -n "$timestamps" ]; then
+  jq -s '{text: (map(.text) | join("\n")), words: (map(.words) | add)}' "$tmp/parts"
+else
+  jq -r .text "$tmp/parts"
+fi

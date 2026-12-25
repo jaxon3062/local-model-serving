@@ -1,6 +1,6 @@
 # Local model serving
 
-**Status: goal agreed, 25 December 2026.** Nothing is built. The proposed architecture and steps are in `PLAN.md` and wait for the owner's approval.
+**Status: version one is built, 25 December 2026.** `README.md` explains daily use, `PLAN.md` holds the steps and their results, and `SYSTEM_DESIGN.md` records the design choices.
 
 ## Goal
 
@@ -8,7 +8,7 @@ One place on the owner's Mac to run and manage several small model services for 
 
 The owner compares it to Kubernetes managing containers: services are declared once, and one interface shows what is running and controls it. Agents send every request to one address. A request starts the service it needs, and a service that has been idle for a while stops and gives its memory back.
 
-The first and only service in version one is speech recognition (ASR). Others, such as a "decision model", come later.
+The first and only service in version one is speech recognition (ASR). Its first client is the dictation in Orca, beside a `transcribe` command for files. Other services, such as a "decision model", come later.
 
 ## Requirements
 
@@ -24,17 +24,18 @@ From the owner's answers on 25 December 2026:
 | Memory | All model services together stay within 2 GB. A declared figure per service is enough; no watchdog |
 | Running together | Several models must be able to run at the same time within that cap |
 | Gateway | llama-swap, with its configuration file and web page as the management interface |
+| First client | The dictation in Orca, connected to the model served here. Not superwhisper |
 | Agent access | A `transcribe` command with a short skill, not MCP |
 | Start and stop | The gateway starts at login; a model stops after five idle minutes |
 | Output | Plain text and automatic language detection by default; options for language and word timestamps |
 | Testing | The chosen ASR model may be loaded on this Mac |
-| Next interest | A streaming model for local dictation, being researched separately |
+| Next interest | A streaming model for local dictation, researched separately in `STREAMING_ASR.md` and `STREAMING_FINETUNE.md` |
 
 From the source chat: no streaming, start on request, and sleep when idle. The rest of that chat is ChatGPT's suggestion, not a requirement.
 
 ## Known facts
 
-Checked on 25 December 2026. Nothing has been run yet.
+Checked on 25 December 2026. Measurements on this Mac are in `PLAN.md`.
 
 **The Mac**
 
@@ -44,7 +45,7 @@ Checked on 25 December 2026. Nothing has been run yet.
 **The ASR model**
 
 - It is already downloaded (543 MB). The licence is Apache 2.0.
-- Its model card reports 0.7 GB peak memory and 113 times real time, measured on an M4 Pro. This Mac has a plain M4, and a long recording may need more memory, so both must be measured here.
+- Its model card reports 0.7 GB peak memory and 113 times real time, measured on an M4 Pro. This Mac has a plain M4, and a long recording needs more memory, so both were measured here (see `PLAN.md`).
 - It covers 14 languages, including Chinese and English. The card recommends naming the language for clips under 4 seconds.
 - The card says support must be installed from GitHub, but that is out of date: the `mlx-audio` 0.6.13 package on PyPI contains it.
 
@@ -55,5 +56,5 @@ Checked on 25 December 2026. Nothing has been run yet.
 
 ## Open decisions
 
-1. Approval of `PLAN.md`.
-2. Whether and how to add dictation, once the streaming search reports.
+1. Whether `transcribe` should write Chinese in Traditional characters. The model writes Simplified. Orca can convert its own dictation.
+2. Whether to add live text while speaking, which needs a streaming model. Orca's dictation shows the text only after the recording stops.

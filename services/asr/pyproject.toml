@@ -1,0 +1,9 @@
+[project]
+name = "asr-service"
+version = "1.0.0"
+description = "Speech recognition behind the local model gateway"
+requires-python = ">=3.11,<3.12"
+dependencies = ["mlx-audio[server]==0.6.13"]
+
+[tool.uv]
+package = false
