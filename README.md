@@ -13,14 +13,17 @@ One gateway on this Mac starts small model services when a request arrives, lets
 | Base URL | `http://127.0.0.1:9292/upstream/asr/v1` |
 | Model | `asr` |
 | API Key | leave empty |
+| Language | English |
 
-The model writes Chinese in Simplified characters. Orca converts it to Traditional if its dictation language is set to Traditional Chinese. The `transcribe` command does not convert.
+**Keep Orca's Language on English for mostly English speech.** Chinese is still recognised and written in Chinese, with somewhat more errors, and a very short sentence may come out as English words. Auto-detect is nearly as good for English and better for Chinese. Do not choose Chinese or Traditional Chinese: short English sentences then often come out as Chinese. The numbers are in `PLAN.md`.
+
+**Chinese is always written in Traditional characters**, for every client. Only characters are converted, not vocabulary, so 软件 becomes 軟件. For Simplified, use `transcribe FILE --language zh-Hans`, or send `zh-Hans` as the language.
 
 ## Install or update
 
 Run `./install.sh`. It needs `uv` and `ffmpeg`, and the model must already be in the Hugging Face cache, because the service never downloads. macOS asks once whether `llama-swap` may use the Documents folder, where this project is; the gateway waits until you allow it. Expect the question again after a new llama-swap version.
 
-Before moving to a new version of llama-swap (`install.sh`) or mlx-audio (`services/asr/pyproject.toml`), run the checks below.
+Before moving to a new version of llama-swap (`install.sh`), mlx-audio or OpenCC (both in `services/asr/pyproject.toml`), run the checks below.
 
 ## Add a service
 
@@ -42,8 +45,9 @@ Call it at `http://127.0.0.1:9292/upstream/my-service/...`, or at `/v1/...` with
 ```sh
 ~/.local/bin/llama-swap -config models.yaml -validate
 services/asr/.venv/bin/python tests/several_models.py              # the shared memory budget
+services/asr/.venv/bin/python tests/traditional_chinese.py         # Traditional characters
 node tests/orca.mjs http://127.0.0.1:9292/upstream/asr/v1          # Orca's check when saving
-node tests/orca.mjs http://127.0.0.1:9292/upstream/asr/v1 asr clip.wav [zh]   # a dictation
+node tests/orca.mjs http://127.0.0.1:9292/upstream/asr/v1 asr clip.wav [en]   # a dictation
 ```
 
 `clip.wav` must be 16 kHz mono 16-bit. The gateway's own log is `~/Library/Logs/local-model-gateway.log`.

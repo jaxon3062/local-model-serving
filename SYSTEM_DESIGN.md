@@ -95,3 +95,28 @@ The gateway trusts the declared memory figure, so the service must stay under it
 
 ### Rationale
 `PLAN.md` already chose splitting in the command if 60 minutes did not fit. The limit in the service is the agent's addition: without it, any other client could exceed the declared figure. Declaring the full 2 GB was rejected, because no second model could then run beside ASR.
+
+## 6. Chinese is written in Traditional characters by the service, without changing words
+
+- **Date:** 2026-12-25
+- **Status:** Accepted
+
+### Decision
+The launcher from #2 converts the model's Chinese to Traditional characters as used in Taiwan, for every client and every output form. It uses OpenCC's `s2tw` profile, which changes characters and not vocabulary, and then writes 台 instead of 臺. Word times keep their words, because the conversion never changes the length of a text.
+
+Text counts as Chinese when more than four fifths of its Chinese, Japanese and Korean characters are Simplified Chinese ones (GB 2312). Kana, Hangul, and characters that only Japanese or Traditional Chinese uses count against it. A request with the language `ja` is never converted. The language `zh-Hans` asks for Simplified.
+
+### Purpose
+The model writes Simplified. The owner wants Traditional as the default for all Chinese in this project.
+
+### Trade-offs
+- **Gains:** one place serves dictation, the command and later clients. English text is only scanned for Chinese characters, and OpenCC loads when the first Chinese text arrives.
+- **Costs:** a character with several Traditional forms is sometimes wrong. On 17,688 Taiwanese sentences turned into Simplified and back, 0.38% of the characters differed from the original, some of them equally valid spellings. A short Japanese phrase made only of characters that Simplified Chinese also has, such as 大学, looks like Chinese and is converted unless the client sends `ja`.
+- **Known limit:** converting twice can spoil a few words, for example 干擾 into 幹擾. This happens if Orca's own conversion is also on, which it is only when its Language is Traditional Chinese, or when Language is Auto-detect and Orca's interface is in Traditional Chinese. It is rare: none of 200 real transcripts was affected, apart from 台 becoming 臺.
+
+### Rationale
+The default was chosen by the owner. The method is the agent's choice, within the task he gave:
+
+- **Conversion in each client:** rejected, because every new client would have to repeat it.
+- **`s2twp`, which also changes vocabulary to Taiwan usage:** rejected, because a transcript should keep the words that were spoken. It also differed more on the same sentences (0.56%).
+- **`s2tw` alone:** it writes 臺灣 and 後臺. In the same sentences, Taiwanese writers used 台 twice as often as 臺.

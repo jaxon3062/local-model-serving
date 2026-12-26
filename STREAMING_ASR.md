@@ -2,7 +2,7 @@
 
 **Status: research only, 25 December 2026.** No model was downloaded or run and nothing was installed. Every speed, memory and accuracy figure comes from a linked source, mostly the model's own authors. Text marked *Inference* is our reasoning.
 
-**Assumption:** dictation will be Mandarin as spoken in Taiwan, English, and both in one sentence, written in Traditional Chinese. The owner has not confirmed this.
+**Assumption, since corrected:** this research assumed dictation in Mandarin as spoken in Taiwan, English, and both in one sentence. The owner has now said that he dictates mostly in English, with any Chinese written in Traditional characters. The search favoured Chinese, so its recommendation must be checked again for English before anyone acts on it. The findings below are unchanged.
 
 ## Recommendation
 
@@ -170,7 +170,7 @@ Use the same 30 or so sentences for every option: Taiwan Mandarin, English, mixe
 
 ## Decisions for the owner
 
-1. Is the language assumption right: Taiwan Mandarin, English and mixed speech, in Traditional Chinese?
+1. Answered: he dictates mostly in English, and any Chinese is written in Traditional characters.
 2. Is a separate dictation app acceptable, or must the model run under the gateway?
 3. If it is a separate app, does its memory count towards the 2 GB limit?
 4. Is he willing to give a small open-source app microphone and Accessibility access?

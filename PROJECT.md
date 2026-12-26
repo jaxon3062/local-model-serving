@@ -28,6 +28,8 @@ From the owner's answers on 25 December 2026:
 | Agent access | A `transcribe` command with a short skill, not MCP |
 | Start and stop | The gateway starts at login; a model stops after five idle minutes |
 | Output | Plain text and automatic language detection by default; options for language and word timestamps |
+| Chinese | Always written in Traditional characters as used in Taiwan, unless Simplified is asked for |
+| Dictation language | Mostly English. This replaces our earlier assumption of mixed Mandarin and English |
 | Testing | The chosen ASR model may be loaded on this Mac |
 | Next interest | A streaming model for local dictation, researched separately in `STREAMING_ASR.md` and `STREAMING_FINETUNE.md` |
 
@@ -56,5 +58,4 @@ Checked on 25 December 2026. Measurements on this Mac are in `PLAN.md`.
 
 ## Open decisions
 
-1. Whether `transcribe` should write Chinese in Traditional characters. The model writes Simplified. Orca can convert its own dictation.
-2. Whether to add live text while speaking, which needs a streaming model. Orca's dictation shows the text only after the recording stops.
+1. Whether to add live text while speaking, which needs a streaming model. Orca's dictation shows the text only after the recording stops. The research so far favoured Chinese, so it needs another look for mostly English speech.

@@ -53,7 +53,8 @@ The gateway trusts the declared figures and does not measure memory. Each figure
 Orca records until the owner stops, at most 10 minutes, then sends one WAV file and waits for one JSON answer. Reading its code (version 1.4.323) and testing showed three things the service must handle:
 
 - **Answer format:** Orca does not ask for a format, and `mlx-audio` would answer in NDJSON. The launcher makes JSON the default.
-- **Language:** Orca sends one only if the owner chooses it, and `mlx-audio` would assume English. The launcher makes automatic detection the default.
+- **Language:** Orca sends one only if the owner chooses it, and `mlx-audio` would assume English. The launcher makes automatic detection the default. The owner speaks mostly English, so English is the right choice in Orca (see [Which language to choose](#which-language-to-choose-in-orca)).
+- **Chinese characters:** the model writes Simplified, and the launcher converts it to Traditional for every client.
 - **Saving the entry:** Orca first sends an empty form and refuses to save if the answer is 404, which is what llama-swap gives on its usual address. The base URL `http://127.0.0.1:9292/upstream/asr/v1` names the service, so the service itself answers and Orca saves.
 
 llama-swap's request filters cannot supply the defaults, because they change only JSON requests, not file uploads.
@@ -61,7 +62,7 @@ llama-swap's request filters cannot supply the defaults, because they change onl
 ## The `transcribe` command
 
 ```text
-transcribe FILE [--language zh] [--timestamps]
+transcribe FILE [--language CODE] [--timestamps]
 ```
 
 It prints plain text; `--timestamps` returns word times as JSON. Errors go to standard error with a non-zero exit code, so an agent can tell failure from an empty transcript.
@@ -100,8 +101,24 @@ It prints plain text; `--timestamps` returns word times as JSON. Errors go to st
 
 - **Orca waits long enough.** It allows 30 seconds plus about 15 seconds for each minute recorded. The longest wait seen was 12 seconds, behind two agents transcribing long files at once.
 - **A colder start may take longer.** The model file was probably still in the Mac's file cache in every test, as when it was used earlier the same day. The first start after a login was not measured.
-- **Chinese comes out in Simplified characters**, on every clip, with and without a language.
-- **Accuracy was not measured.** Fourteen short clips were only read: Taiwan Mandarin and mixed speech from public recordings, and English, Mandarin and mixed sentences spoken by the Mac's own voices. Everyday sentences were mostly right. Literary Mandarin had many wrong characters, and "GitHub Actions" became "git hop actions".
+- **Chinese comes out in Traditional characters.** The model itself writes Simplified. The conversion takes under 1 ms for a sentence, plus about 60 ms for the first Chinese text after a start. In 110 real clips that the model heard correctly, every converted character matched the reference.
+- **Accuracy was only read, not measured, in these first tests.** They used fourteen short clips: Taiwan Mandarin and mixed speech from public recordings, and English, Mandarin and mixed sentences spoken by the Mac's own voices. Everyday sentences were mostly right. Literary Mandarin had many wrong characters, and "GitHub Actions" became "git hop actions".
+
+### Which language to choose in Orca
+
+The same clips were sent through the gateway without a language, with `en`, and with `zh`, which is what Orca sends for Traditional Chinese.
+
+| Clips | No language | `en` | `zh` |
+|---|---|---|---|
+| 125 short English commands, five Mac voices, all under 2 s: came out exactly right | 114 | 113 | 106 |
+| Same clips: came out in Chinese | 0 | 0 | 9 |
+| 133 fragments under 2.5 s, cut from 8 clips of real English speech: came out in another language | 1 | 0 | 45 |
+| 200 real Taiwan Mandarin clips: characters wrong | 11.4% | 14.4% | 10.8% |
+| Same clips: came out without any Chinese | 1 | 3 | 0 |
+
+- **`zh` is wrong for English speech.** "Looks good to me." became 六月之一。 Sentences of 3 seconds or more were mostly the same with every setting, but `zh` also dropped small words.
+- **`en` is the best fit for mostly English speech**, but only slightly ahead of no language. The difference is a few very short clips, where no language gave French or Japanese.
+- **Limits:** the real English comes from few speakers, none of them the owner, and the technical sentences are synthetic voices. The fragments are cut from the middle of sentences, which is harder than real dictation.
 
 ## Not in version one
 

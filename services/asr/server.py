@@ -3,7 +3,8 @@
 OpenAI's clients, Orca's dictation among them, may send only a model and a file. mlx-audio
 would then answer in NDJSON and assume English. Here such a request gets one JSON object
 and automatic language detection. Values a client sends still win, except the model name:
-this service runs one model, whose memory use was measured.
+this service runs one model, whose memory use was measured. Chinese is answered in
+Traditional characters unless the language is zh-Hans.
 
 As shipped, mlx-audio used 3 GB for a 10-minute recording and kept growing with length.
 The gateway trusts the memory figure in models.yaml, so measure again after changing a
@@ -21,6 +22,8 @@ import mlx.core as mx
 from fastapi import Form, HTTPException
 from mlx_audio import server
 from mlx_audio.stt.models.cohere_asr_v2 import cohere_asr_v2
+
+from traditional import convert_transcript
 
 MODEL = "mlx-community/cohere-transcribe-2.0-nano-8bit"
 PATH = "/v1/audio/transcriptions"
@@ -76,6 +79,23 @@ def set_transcription_defaults() -> None:
     server.app.post(PATH)(transcriptions)
 
 
+def write_traditional_chinese() -> None:
+    # Every output format is made from what the model returns, so convert it there.
+    generate = cohere_asr_v2.Model.generate
+
+    @functools.wraps(generate)  # the server reads its parameters
+    def generate_traditional(self, audio, *, language="en", **options):
+        simplified = language == "zh-Hans"
+        result = generate(
+            self, audio, language="zh" if simplified else language, **options
+        )
+        if not simplified and language != "ja":
+            convert_transcript(result)
+        return result
+
+    cohere_asr_v2.Model.generate = generate_traditional
+
+
 def stop_with_gateway() -> None:
     """Without this, a crashed gateway would leave the model in memory with nobody to stop it."""
     gateway = os.getppid()
@@ -92,4 +112,5 @@ if __name__ == "__main__":
     stop_with_gateway()
     bound_memory()
     set_transcription_defaults()
+    write_traditional_chinese()
     server.main()

@@ -2,7 +2,7 @@
 
 **Status: research only, 25 December 2026.** Nothing was trained, downloaded or run. Linked figures are other people's reported results. *Calculation* marks our own arithmetic, and *inference* marks our reasoning.
 
-**Assumption, not yet confirmed by you:** you dictate in Taiwan Mandarin, English, and both in one sentence.
+**Assumption, since corrected:** this study assumed that you dictate in Taiwan Mandarin, English, and both in one sentence. You have now said it is mostly English, which makes fine-tuning for Chinese even less useful. The findings below are unchanged.
 
 ## The answer
 
@@ -223,6 +223,6 @@ The thresholds are our proposals. Change them before the test, not after.
 
 1. **What bothers you about live dictation:** the delay, text that changes, or errors in the final text? Only the first two are reasons to train.
 2. **Is 500M parameters a firm limit, or is 2 GB of memory the real one?** If it is memory, test R2T2-0.6B first.
-3. **Is the language assumption right?** If you dictate mostly in English, ctstream already does the job.
+3. **Answered: you dictate mostly in English.** ctstream already does that job, so it is the first thing to try for live text.
 4. **Shall we run Stage 1?** It needs about 30 recorded sentences and permission to download X-ASR.
 5. **Do you want true streaming as a learning project, whatever the practical gain?** That is a fair reason, but it needs a budget of about $270 to $510.

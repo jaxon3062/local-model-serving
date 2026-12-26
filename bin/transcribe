@@ -23,9 +23,9 @@ while [ $# -gt 0 ]; do
 done
 [ -n "$file" ] || { usage >&2; exit 2; }
 [ -f "$file" ] || die "no such file: $file"
-case " auto ar de el en es fr it ja ko nl pl pt vi zh " in
+case " auto ar de el en es fr it ja ko nl pl pt vi zh zh-Hans " in
   *" $language "*) ;;
-  *) die "unsupported language: $language (use auto, ar, de, el, en, es, fr, it, ja, ko, nl, pl, pt, vi or zh)" ;;
+  *) die "unsupported language: $language (use auto, ar, de, el, en, es, fr, it, ja, ko, nl, pl, pt, vi, zh, or zh-Hans for Simplified Chinese)" ;;
 esac
 
 tmp=$(mktemp -d) || die "cannot create a temporary folder"
